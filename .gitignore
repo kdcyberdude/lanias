@@ -1,0 +1,14 @@
+# Binaries
+/lanias
+/dist/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# OS & editor files
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
