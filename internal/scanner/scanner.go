@@ -50,6 +50,7 @@ type Options struct {
 	ProbeTimeout    time.Duration
 	IgnorePorts     []int
 	IgnoreProcesses []string
+	IncludeAllHTTP  bool
 	// ListFunc overrides OS socket enumeration (for tests).
 	ListFunc func(ctx context.Context) ([]RawListener, error)
 	// ProbeFunc overrides HTTP probing (for tests).
@@ -98,9 +99,48 @@ var defaultIgnoredProcesses = map[string]bool{
 	"postmaster":        true,
 	"mysqld":            true,
 	"mariadbd":          true,
-	"redis-server":      true,
-	"mongod":            true,
-	"memcached":         true,
+	"redis-server":          true,
+	"mongod":                true,
+	"memcached":             true,
+	// Browsers & headless browser DevTools endpoints
+	"brave browser":         true,
+	"google chrome":         true,
+	"chromium":              true,
+	"chrome":                true,
+	"chrome-headless":       true,
+	"chrome-headless-shell": true,
+	"firefox":               true,
+	"safari":                true,
+	"arc":                   true,
+	"msedge":                true,
+	"chromedriver":          true,
+	"geckodriver":           true,
+	// Desktop IDEs, helpers & language servers
+	"antigravity":           true,
+	"antigravity helper":    true,
+	"language_server":       true,
+	"code":                  true,
+	"code helper":           true,
+	"cursor":                true,
+	"cursor helper":         true,
+	"windsurf":              true,
+	"zed":                   true,
+	"slack":                 true,
+	"discord":               true,
+	"spotify":               true,
+	"figma":                 true,
+	// VPN, tunnel & engine internal daemons
+	"zerotier-one":          true,
+	"tailscaled":            true,
+	"cloudflared":           true,
+	"zenserver":             true,
+	"unrealeditor":          true,
+	"ollama":                true,
+	"containerd":            true,
+	"dockerd":               true,
+	"kubelet":               true,
+	"coredns":               true,
+	"etcd":                  true,
 }
 
 // Scanner watches local TCP listeners and performs a single HTTP probe per new (PID, Port).
@@ -143,7 +183,10 @@ func New(opts Options) *Scanner {
 	}
 	probeFn := opts.ProbeFunc
 	if probeFn == nil {
-		probeFn = ProbeHTTP
+		includeAll := opts.IncludeAllHTTP
+		probeFn = func(ctx context.Context, addr string, timeout time.Duration) ProbeResult {
+			return probeHTTPWithMode(ctx, addr, timeout, includeAll)
+		}
 	}
 
 	return &Scanner{
@@ -168,11 +211,45 @@ func (s *Scanner) IsIgnored(l RawListener) bool {
 	if proc != "" && s.ignoredProcs[proc] {
 		return true
 	}
-	// macOS AirPlay Receiver uses ControlCenter/rapportd on 5000/7000;
-	// lsof sometimes truncates ControlCenter to "ControlCe".
-	if strings.HasPrefix(proc, "controlce") || strings.HasPrefix(proc, "airplay") {
+	// macOS AirPlay Receiver, IDE helpers, and browser helpers (lsof truncates long names).
+	for _, prefix := range []string{
+		"controlce",
+		"airplay",
+		"antigrav",
+		"language_server",
+		"chrome-headless",
+		"brave browser",
+		"google chrome",
+		"code helper",
+		"cursor helper",
+	} {
+		if strings.HasPrefix(proc, prefix) {
+			return true
+		}
+	}
+
+	// Exclude internal desktop app bundles, browser remote-debugging, and IDE/agent sidecars.
+	cmdLower := strings.ToLower(l.Cmdline)
+	cwdLower := strings.ToLower(l.CWD)
+	if strings.HasPrefix(l.Cmdline, "/Applications/") && strings.Contains(l.Cmdline, ".app/Contents/") {
 		return true
 	}
+	for _, marker := range []string{
+		"--remote-debugging-port",
+		"--host_bridge_url",
+		"--enable_sidecars",
+		"--override_ide_name",
+		"/.gemini/antigravity/",
+		"/.gemini/config/plugins/",
+		"/sidecars/",
+		"/.vscode-server/",
+		"/.cursor-server/",
+	} {
+		if strings.Contains(cmdLower, marker) || strings.Contains(cwdLower, marker) {
+			return true
+		}
+	}
+
 	return false
 }
 

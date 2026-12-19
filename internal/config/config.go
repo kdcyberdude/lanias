@@ -28,6 +28,9 @@ type Config struct {
 	PortAliases     map[int]string    `json:"port_aliases,omitempty"`
 	Interface       string            `json:"interface,omitempty"`
 	StaticPeers     []string          `json:"static_peers,omitempty"`
+	// IncludeAllHTTP, when true, exposes raw JSON/API/404 HTTP listeners too.
+	// Defaults to false so only browser-accessible HTML web interfaces are shown.
+	IncludeAllHTTP  bool              `json:"include_all_http,omitempty"`
 }
 
 // Default returns a Config populated with sensible defaults.

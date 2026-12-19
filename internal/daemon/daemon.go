@@ -54,6 +54,7 @@ func New(cfg config.Config, version string, logger *log.Logger) *Daemon {
 		ProbeTimeout:    time.Duration(cfg.ProbeTimeoutMs) * time.Millisecond,
 		IgnorePorts:     ignorePorts,
 		IgnoreProcesses: cfg.IgnoreProcesses,
+		IncludeAllHTTP:  cfg.IncludeAllHTTP,
 	})
 
 	return &Daemon{

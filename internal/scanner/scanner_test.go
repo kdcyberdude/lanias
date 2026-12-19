@@ -142,3 +142,136 @@ func TestProbeHTTPRealServerAndNonHTTP(t *testing.T) {
 		t.Fatalf("expected IsHTTP=false for raw SSH banner socket")
 	}
 }
+
+func TestProbeHTTPWebInterfaceFiltering(t *testing.T) {
+	tests := []struct {
+		name      string
+		handler   http.HandlerFunc
+		wantOK    bool
+		wantTitle string
+	}{
+		{
+			name: "real HTML website 200 OK",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				_, _ = w.Write([]byte(`<!doctype html><html><head><title>Mental Map</title></head><body><div id="app"></div></body></html>`))
+			},
+			wantOK:    true,
+			wantTitle: "Mental Map",
+		},
+		{
+			name: "web app redirecting / to /Text2Image",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/" {
+					http.Redirect(w, r, "/Text2Image", http.StatusFound)
+					return
+				}
+				w.Header().Set("Content-Type", "text/html")
+				_, _ = w.Write([]byte(`<html><head><title>SwarmUI</title></head><body>ok</body></html>`))
+			},
+			wantOK:    true,
+			wantTitle: "SwarmUI",
+		},
+		{
+			name: "HTTP Basic Auth web dashboard",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("WWW-Authenticate", `Basic realm="Dashboard"`)
+				w.WriteHeader(http.StatusUnauthorized)
+			},
+			wantOK: true,
+		},
+		{
+			name: "JSON 404 API rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = w.Write([]byte(`{"detail":"Not Found"}`))
+			},
+			wantOK: false,
+		},
+		{
+			name: "empty 404 text/html (Chrome DevTools) rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/html")
+				w.WriteHeader(http.StatusNotFound)
+			},
+			wantOK: false,
+		},
+		{
+			name: "JSON 401 API (ZeroTier / IDE bridge) rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":"unauthorized"}`))
+			},
+			wantOK: false,
+		},
+		{
+			name: "JSON 200 REST API rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"status":"ok"}`))
+			},
+			wantOK: false,
+		},
+		{
+			name: "plain text 200 metrics/status rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/plain")
+				_, _ = w.Write([]byte("Ollama is running"))
+			},
+			wantOK: false,
+		},
+		{
+			name: "400 Bad Request HTTPS-only port rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				http.Error(w, "Client sent an HTTP request to an HTTPS server.", http.StatusBadRequest)
+			},
+			wantOK: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(tc.handler)
+			defer srv.Close()
+
+			res := ProbeHTTP(context.Background(), srv.Listener.Addr().String(), 450*time.Millisecond)
+			if res.IsHTTP != tc.wantOK {
+				t.Fatalf("ProbeHTTP().IsHTTP = %v, want %v", res.IsHTTP, tc.wantOK)
+			}
+			if tc.wantTitle != "" && res.HTMLTitle != tc.wantTitle {
+				t.Fatalf("ProbeHTTP().HTMLTitle = %q, want %q", res.HTMLTitle, tc.wantTitle)
+			}
+		})
+	}
+}
+
+func TestBlocklistDesktopAndSidecarProcesses(t *testing.T) {
+	sc := New(Options{})
+	blocked := []RawListener{
+		{PID: 1, Port: 9222, ProcessName: "Brave Browser", Cmdline: "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"},
+		{PID: 2, Port: 34291, ProcessName: "chrome-headless", Cmdline: "chrome-headless --remote-debugging-port=34291"},
+		{PID: 3, Port: 63146, ProcessName: "language_server", Cmdline: "/Applications/Antigravity.app/Contents/Resources/bin/language_server"},
+		{PID: 4, Port: 42887, ProcessName: "node", CWD: "/home/kd/.gemini/antigravity/builtin/plugins/swarm/sidecars/swarm_board"},
+		{PID: 5, Port: 9993, ProcessName: "zerotier-one"},
+		{PID: 6, Port: 20241, ProcessName: "cloudflared"},
+		{PID: 7, Port: 8000, ProcessName: "UnrealEditor"},
+	}
+	for _, l := range blocked {
+		if !sc.IsIgnored(l) {
+			t.Errorf("expected listener %+v to be ignored", l)
+		}
+	}
+
+	allowed := []RawListener{
+		{PID: 10, Port: 8080, ProcessName: "node", Cmdline: "node server.mjs", CWD: "/Users/kd/Desktop/proj/mentalmap"},
+		{PID: 11, Port: 49374, ProcessName: "opencode", Cmdline: "/Users/kd/.opencode/bin/opencode serve", CWD: "/Users/kd"},
+		{PID: 12, Port: 7801, ProcessName: "SwarmUI", CWD: "/alex/luxe/SwarmUI"},
+	}
+	for _, l := range allowed {
+		if sc.IsIgnored(l) {
+			t.Errorf("expected real web app listener %+v NOT to be ignored", l)
+		}
+	}
+}

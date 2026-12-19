@@ -27,7 +27,7 @@ Then open **`http://hub.local`** from any device on your network or run `lanias 
 - **Zero per-project setup** — No config files, no Caddy/Nginx rules, no `/etc/hosts` edits, no `--host 0.0.0.0` flags.
 - **Bridges `127.0.0.1`-only apps safely to your LAN** — Rewrites `Host` and `Origin` headers to `localhost:<port>` so Vite, Next.js, Webpack, Django, and Jupyter never reject requests with `Invalid Host header`.
 - **Full multi-page app & realtime support** — Root `/` belongs cleanly to each app; rewrites `Location` redirects and `Set-Cookie` localhost domains; natively tunnels **WebSockets** and **Server-Sent Events (SSE)** with zero buffering.
-- **Zero log spam** — Performs **one** fast HTTP `GET /` probe (450ms timeout) per newly seen `(PID, Port)` pair and caches it until the socket closes.
+- **Zero log spam & websites-only filtering** — Performs **one** fast HTTP `GET /` probe (450ms timeout) per newly seen `(PID, Port)` pair, surfacing only browser-accessible HTML web interfaces (and web login/Basic-Auth redirects) while automatically ignoring raw JSON/404 APIs, worker RPC sockets, browser DevTools ports, VPN daemons, and IDE sidecars.
 - **Automatic multi-machine sync & collision handling** — Machines auto-discover each other over `_lanias._tcp`, elect a deterministic leader for `http://hub.local`, and never fight over mDNS names.
 - **Strict two-label `.local` compliance** — Always publishes `<slug>.local` or `<slug>-<host>.local` (never three-label names), ensuring compatibility with Linux `nss-mdns` (`mdns4_minimal`), macOS, iOS, Android, and Windows.
 - **Single static binary, zero external Go dependencies** — Pure Go standard library.
@@ -153,6 +153,7 @@ lanias version               # Show binary version
   "host_tag": "gpu",
   "ignore_ports": [9091],
   "ignore_processes": ["custom-agent"],
+  "include_all_http": false,
   "port_aliases": {
     "8080": "api"
   }

@@ -81,6 +81,7 @@ var genericDirs = map[string]bool{
 	"public":    true,
 	"www":       true,
 	"html":      true,
+	"dashboard": true,
 	"home":      true,
 	"users":     true,
 	"root":      true,
@@ -455,7 +456,9 @@ func ExtractScriptDir(cmdline string) string {
 			}
 			// If just "billing.py", use script stem if not generic
 			stem := strings.TrimSuffix(filepath.Base(arg), filepath.Ext(arg))
-			if stem != "" && !genericProcesses[strings.ToLower(stem)] && stem != "index" && stem != "manage" {
+			stemLower := strings.ToLower(stem)
+			if stem != "" && !genericProcesses[stemLower] && !genericDirs[stemLower] &&
+				stemLower != "index" && stemLower != "manage" && stemLower != "run" {
 				return stem
 			}
 		}
