@@ -148,6 +148,41 @@ func TestSyncerPeerPolling(t *testing.T) {
 	}
 }
 
+func TestAutoGroupedEphemeralPoolCategory(t *testing.T) {
+	// 4 anonymous replicas on the same machine (e.g. parallel RL/eval environments)
+	// plus 1 regular app and 2 logdir-differentiated TensorBoards.
+	recs := AssignLocalSlugs("kd", []LocalServiceInput{
+		{PID: 1, Port: 8877, TargetAddr: "127.0.0.1:8877", ProcessName: "python3", CWD: "/proj/task_atlas"},
+		{PID: 2, Port: 6006, TargetAddr: "127.0.0.1:6006", ProcessName: "tensorboard", Cmdline: "tensorboard --logdir /runs/run1"},
+		{PID: 3, Port: 6007, TargetAddr: "127.0.0.1:6007", ProcessName: "tensorboard", Cmdline: "tensorboard --logdir /runs/akshar"},
+		{PID: 10, Port: 35189, TargetAddr: "127.0.0.1:35189", ProcessName: "python", CWD: "/proj/hard250"},
+		{PID: 11, Port: 35845, TargetAddr: "127.0.0.1:35845", ProcessName: "python", CWD: "/proj/hard250"},
+		{PID: 12, Port: 36533, TargetAddr: "127.0.0.1:36533", ProcessName: "python", CWD: "/proj/hard250"},
+		{PID: 13, Port: 36679, TargetAddr: "127.0.0.1:36679", ProcessName: "python", CWD: "/proj/hard250"},
+	}, nil)
+
+	plan := ResolveCluster(NodeSnapshot{HostTag: "kd", IP: "192.168.1.68", ProxyPort: 80, Services: recs}, nil)
+
+	poolCount := 0
+	appCount := 0
+	for _, entry := range plan.Directory {
+		if entry.BaseSlug == "hard250" {
+			if entry.Category != "pool" || entry.GroupKey != "hard250@kd" {
+				t.Fatalf("expected hard250 replica to be category=pool group=hard250@kd, got %+v", entry)
+			}
+			poolCount++
+		} else {
+			if entry.Category != "app" {
+				t.Fatalf("expected primary service %q to be category=app, got %q", entry.PrimaryFQDN, entry.Category)
+			}
+			appCount++
+		}
+	}
+	if poolCount != 4 || appCount != 3 {
+		t.Fatalf("expected 4 pool entries and 3 app entries, got pool=%d app=%d", poolCount, appCount)
+	}
+}
+
 func assertContains(t *testing.T, list []string, want string) {
 	t.Helper()
 	for _, s := range list {

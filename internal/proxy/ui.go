@@ -176,8 +176,10 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
     --text: #e6edf3;
     --muted: #8b949e;
     --accent: #58a6ff;
+    --accent-bg: #1f6feb;
+    --accent-bg-hover: #388bfd;
     --green: #3fb950;
-    --amber: #d29922;
+    --amber: #e3b341;
   }
   * { box-sizing: border-box; }
   body {
@@ -187,7 +189,7 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   }
-  .container { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  .container { max-width: 1020px; margin: 0 auto; padding: 32px 20px 72px; }
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
     gap: 16px; flex-wrap: wrap; margin-bottom: 24px;
@@ -220,9 +222,7 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
     display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
     margin-bottom: 20px;
   }
-  .search-box {
-    flex: 1; min-width: 220px; position: relative;
-  }
+  .search-box { flex: 1; min-width: 220px; position: relative; }
   .search-box input {
     width: 100%; padding: 11px 38px 11px 14px;
     background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
@@ -242,9 +242,14 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
   }
   .pill:hover { color: var(--text); border-color: #364766; }
   .pill.active { background: rgba(88,166,255,.16); color: var(--accent); border-color: var(--accent); }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 22px 0 12px; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+  }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 14px;
   }
   .card {
@@ -252,19 +257,28 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
     padding: 16px; display: flex; flex-direction: column; gap: 10px;
     transition: border-color .12s ease, background .12s ease, transform .12s ease;
   }
+  .card.pinned { border-color: rgba(227,179,65,.45); }
   .card:hover { background: var(--surface-hover); border-color: #354768; transform: translateY(-1px); }
-  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .svc-link {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 15.5px; font-weight: 700; color: var(--accent);
     text-decoration: none; word-break: break-all;
   }
   .svc-link:hover { text-decoration: underline; }
+  .badges { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .badge {
     font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-    padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
+    padding: 3px 8px; border-radius: 999px;
     background: #1c283d; color: #9ecbff; border: 1px solid #2b3f61;
   }
+  .icon-btn {
+    cursor: pointer; background: transparent; border: 1px solid transparent;
+    color: var(--muted); font-size: 13px; padding: 2px 6px; border-radius: 6px;
+    line-height: 1.2; transition: all .12s ease;
+  }
+  .icon-btn:hover { color: var(--text); background: #1c2436; border-color: var(--border); }
+  .icon-btn.active { color: var(--amber); }
   .title { font-size: 13.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta {
     font-size: 12px; color: var(--muted);
@@ -272,15 +286,61 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   .card-actions {
-    margin-top: auto; padding-top: 6px; border-top: 1px solid #1b2333;
+    margin-top: auto; padding-top: 10px; border-top: 1px solid #1b2333;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
-  .alias { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .alias {
+    font-size: 11.5px; color: var(--muted); font-family: ui-monospace, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .btn-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-open {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--accent-bg); border: 1px solid rgba(88,166,255,.35);
+    color: #fff; font-size: 12px; font-weight: 600;
+    padding: 5px 11px; border-radius: 7px; text-decoration: none;
+    transition: background .12s ease;
+  }
+  .btn-open:hover { background: var(--accent-bg-hover); }
   .btn-copy {
     cursor: pointer; background: #192233; border: 1px solid var(--border);
     color: var(--text); font-size: 12px; padding: 5px 10px; border-radius: 7px;
   }
   .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .secondary-wrap { margin-top: 28px; }
+  .secondary-toggle {
+    width: 100%; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgba(17,22,34,.75); border: 1px solid var(--border);
+    color: var(--muted); font-size: 13px; font-weight: 600;
+    transition: border-color .12s ease, color .12s ease;
+  }
+  .secondary-toggle:hover { border-color: #354768; color: var(--text); }
+  .secondary-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .pool-box {
+    background: rgba(17,22,34,.65); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .pool-header {
+    width: 100%; cursor: pointer; background: transparent; border: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 16px; color: var(--text); text-align: left;
+  }
+  .pool-header:hover { background: rgba(23,31,48,.65); }
+  .pool-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pool-name { font-family: ui-monospace, monospace; font-weight: 700; font-size: 14px; color: #c9d1d9; }
+  .pool-count {
+    font-size: 11.5px; color: var(--muted);
+    background: #182032; border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .pool-items {
+    padding: 0 14px 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
   .empty {
     text-align: center; padding: 56px 24px;
     background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
@@ -296,7 +356,7 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
       <div class="logo">L</div>
       <div>
         <h1>lanias &middot; LAN Hub</h1>
-        <p>Zero-config <code>.local</code> directory across every machine on your network</p>
+        <p>Zero-config <code>.local</code> web interfaces across every machine on your network</p>
       </div>
     </div>
     <div class="live-pill">
@@ -306,7 +366,7 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
   </div>
   {{- if .UnknownHost}}
   <div class="notice">
-    No active service matched <strong>{{.UnknownHost}}</strong>. Browse live services across your LAN below.
+    No active service matched <strong>{{.UnknownHost}}</strong>. Browse live web apps across your LAN below.
   </div>
   {{- end}}
   <div class="controls">
@@ -318,32 +378,144 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
   </div>
   <div id="grid" class="grid"></div>
   <div id="empty" class="empty" style="display:none">
-    <h2>No web apps detected yet</h2>
+    <h2>No primary web apps detected</h2>
     <p>Start any dev server or dashboard (TensorBoard, Jupyter, Vite, Next.js, Streamlit, Gradio...) and it will appear here within 3 seconds.</p>
   </div>
+  <div id="secondary" class="secondary-wrap" style="display:none"></div>
 </div>
 <script>
   let state = {{.InitialJSON}};
   let activeHost = 'all';
+  let secondaryExpanded = false;
+  const expandedPools = new Set();
+
+  const LS_PINS = 'lanias_pins_v1';
+  const LS_MUTED = 'lanias_muted_v1';
+
+  function loadSet(key) {
+    try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); }
+    catch (_) { return new Set(); }
+  }
+  function saveSet(key, set) {
+    try { localStorage.setItem(key, JSON.stringify(Array.from(set))); } catch (_) {}
+  }
+
+  const pins = loadSet(LS_PINS);
+  const muted = loadSet(LS_MUTED);
 
   const searchEl = document.getElementById('search');
   const filtersEl = document.getElementById('filters');
   const gridEl = document.getElementById('grid');
   const emptyEl = document.getElementById('empty');
+  const secondaryEl = document.getElementById('secondary');
   const summaryEl = document.getElementById('summary');
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  function renderFilters() {
+  function svcId(s) {
+    return s.host_fqdn || (s.primary_fqdn + '@' + s.host_tag);
+  }
+
+  function isAutoNumbered(s) {
+    const b = s.base_slug || '';
+    const e = s.effective_slug || '';
+    if (!b || e.length <= b.length || !e.startsWith(b)) return false;
+    return /^[0-9]+$/.test(e.slice(b.length));
+  }
+
+  // Classify services cleanly into Primary Apps vs Background/Ephemeral Pools
+  // (works server-side via s.category === 'pool' AND client-side for mixed-version peers).
+  function classify(services) {
+    const counts = {};
+    for (const s of services) {
+      if (s.category === 'pool' || isAutoNumbered(s)) {
+        const gk = s.group_key || (s.base_slug + '@' + s.host_tag);
+        counts[gk] = (counts[gk] || 0) + 1;
+      }
+    }
+
+    const primary = [];
+    const pools = new Map();
+    const hidden = [];
+
+    for (const s of services) {
+      const id = svcId(s);
+      const gk = s.group_key || (s.base_slug + '@' + s.host_tag);
+      const autoPool = s.category === 'pool' || (isAutoNumbered(s) && counts[gk] >= 3);
+
+      if (pins.has(id)) {
+        primary.push(s);
+      } else if (muted.has(id)) {
+        hidden.push(s);
+      } else if (autoPool) {
+        if (!pools.has(gk)) pools.set(gk, { key: gk, baseSlug: s.base_slug, hostTag: s.host_tag, items: [] });
+        pools.get(gk).items.push(s);
+      } else {
+        primary.push(s);
+      }
+    }
+
+    primary.sort((a, b) => {
+      const pa = pins.has(svcId(a)) ? 0 : 1;
+      const pb = pins.has(svcId(b)) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return (a.primary_fqdn || '').localeCompare(b.primary_fqdn || '');
+    });
+
+    return { primary, pools: Array.from(pools.values()), hidden };
+  }
+
+  function matchesQuery(s, q) {
+    if (!q) return true;
+    const hay = [s.primary_fqdn, s.host_fqdn, s.html_title, s.process_name, s.host_tag, s.hostname, String(s.port), s.cwd].join(' ').toLowerCase();
+    return hay.includes(q);
+  }
+
+  function cardHTML(s, opts) {
+    const id = svcId(s);
+    const isPinned = pins.has(id);
+    const isSecondary = !!(opts && opts.secondary);
+    const subtitle = s.html_title ? esc(s.html_title) : esc(s.process_name || 'web app');
+    const altAlias = s.primary_fqdn !== s.host_fqdn ? esc(s.host_fqdn) : esc(s.node_ip + ':' + s.port);
+    const pinTitle = isPinned ? 'Unpin from top' : (isSecondary ? 'Promote to primary apps' : 'Pin to top');
+    const moveAction = isSecondary
+      ? '<button class="icon-btn btn-restore" data-id="' + esc(id) + '" title="Move to Primary Apps">&#8593;</button>'
+      : '<button class="icon-btn btn-mute" data-id="' + esc(id) + '" title="Move to Background / Secondary">&#8595;</button>';
+
+    return '<div class="card' + (isPinned ? ' pinned' : '') + '">' +
+      '<div class="card-top">' +
+        '<a class="svc-link" href="' + esc(s.primary_url) + '" target="_blank" rel="noopener">' + esc(s.primary_fqdn) + '</a>' +
+        '<div class="badges">' +
+          '<button class="icon-btn btn-pin' + (isPinned ? ' active' : '') + '" data-id="' + esc(id) + '" title="' + pinTitle + '">' + (isPinned ? '&#9733;' : '&#9734;') + '</button>' +
+          moveAction +
+          '<span class="badge">' + esc(s.host_tag) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="title" title="' + subtitle + '">' + subtitle + '</div>' +
+      '<div class="meta">' +
+        '<span>' + esc(s.process_name || 'http') + '</span>' +
+        '<span>:' + esc(s.port) + '</span>' +
+        '<span>' + esc(s.hostname || s.node_ip) + '</span>' +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<span class="alias">' + altAlias + '</span>' +
+        '<div class="btn-group">' +
+          '<button class="btn-copy" data-url="' + esc(s.primary_url) + '">Copy</button>' +
+          '<a class="btn-open" href="' + esc(s.primary_url) + '" target="_blank" rel="noopener">Open &#8599;</a>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderFilters(allServices) {
     const nodes = state.nodes || [];
     const tags = ['all', ...Array.from(new Set(nodes.map(n => n.host_tag))).sort()];
     if (!tags.includes(activeHost)) activeHost = 'all';
     filtersEl.innerHTML = tags.map(t => {
-      const count = t === 'all'
-        ? (state.services || []).length
-        : (state.services || []).filter(s => s.host_tag === t).length;
+      const subset = t === 'all' ? allServices : allServices.filter(s => s.host_tag === t);
+      const count = classify(subset).primary.length;
       const label = t === 'all' ? 'All (' + count + ')' : t.toUpperCase() + ' (' + count + ')';
       return '<button class="pill ' + (activeHost === t ? 'active' : '') + '" data-host="' + esc(t) + '">' + esc(label) + '</button>';
     }).join('');
@@ -355,52 +527,8 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
     });
   }
 
-  function render() {
-    const nodes = state.nodes || [];
-    const services = state.services || [];
-    summaryEl.textContent = services.length + (services.length === 1 ? ' app' : ' apps') +
-      ' \u00b7 ' + nodes.length + (nodes.length === 1 ? ' machine' : ' machines');
-
-    renderFilters();
-
-    const q = (searchEl.value || '').trim().toLowerCase();
-    const filtered = services.filter(s => {
-      if (activeHost !== 'all' && s.host_tag !== activeHost) return false;
-      if (!q) return true;
-      const hay = [s.primary_fqdn, s.host_fqdn, s.html_title, s.process_name, s.host_tag, s.hostname, String(s.port), s.cwd].join(' ').toLowerCase();
-      return hay.includes(q);
-    });
-
-    if (filtered.length === 0) {
-      gridEl.style.display = 'none';
-      emptyEl.style.display = 'block';
-      return;
-    }
-    emptyEl.style.display = 'none';
-    gridEl.style.display = 'grid';
-
-    gridEl.innerHTML = filtered.map(s => {
-      const subtitle = s.html_title ? esc(s.html_title) : esc(s.process_name || 'http service');
-      const altAlias = s.primary_fqdn !== s.host_fqdn ? esc(s.host_fqdn) : esc(s.node_ip + ':' + s.port);
-      return '<div class="card">' +
-        '<div class="card-top">' +
-          '<a class="svc-link" href="' + esc(s.primary_url) + '" target="_blank" rel="noopener">' + esc(s.primary_fqdn) + '</a>' +
-          '<span class="badge">' + esc(s.host_tag) + '</span>' +
-        '</div>' +
-        '<div class="title" title="' + subtitle + '">' + subtitle + '</div>' +
-        '<div class="meta">' +
-          '<span>' + esc(s.process_name || 'http') + '</span>' +
-          '<span>:' + esc(s.port) + '</span>' +
-          '<span>' + esc(s.hostname || s.node_ip) + '</span>' +
-        '</div>' +
-        '<div class="card-actions">' +
-          '<span class="alias">' + altAlias + '</span>' +
-          '<button class="btn-copy" data-url="' + esc(s.primary_url) + '">Copy URL</button>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-
-    gridEl.querySelectorAll('.btn-copy').forEach(btn => {
+  function bindCardActions(root) {
+    root.querySelectorAll('.btn-copy').forEach(btn => {
       btn.addEventListener('click', async () => {
         const url = btn.dataset.url;
         try {
@@ -418,6 +546,130 @@ var hubTmpl = template.Must(template.New("hub").Parse(`<!doctype html>
         setTimeout(() => { btn.textContent = orig; }, 1200);
       });
     });
+    root.querySelectorAll('.btn-pin').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        if (pins.has(id)) {
+          pins.delete(id);
+        } else {
+          pins.add(id);
+          muted.delete(id);
+        }
+        saveSet(LS_PINS, pins);
+        saveSet(LS_MUTED, muted);
+        render();
+      });
+    });
+    root.querySelectorAll('.btn-mute').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        pins.delete(id);
+        muted.add(id);
+        saveSet(LS_PINS, pins);
+        saveSet(LS_MUTED, muted);
+        render();
+      });
+    });
+    root.querySelectorAll('.btn-restore').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        muted.delete(id);
+        pins.add(id);
+        saveSet(LS_PINS, pins);
+        saveSet(LS_MUTED, muted);
+        render();
+      });
+    });
+  }
+
+  function render() {
+    const nodes = state.nodes || [];
+    const allServices = state.services || [];
+    const scoped = activeHost === 'all' ? allServices : allServices.filter(s => s.host_tag === activeHost);
+    const { primary, pools, hidden } = classify(scoped);
+
+    const poolTotal = pools.reduce((acc, p) => acc + p.items.length, 0);
+    const secTotal = poolTotal + hidden.length;
+    summaryEl.textContent = primary.length + (primary.length === 1 ? ' app' : ' apps') +
+      (secTotal > 0 ? ' \u00b7 ' + secTotal + ' background' : '') +
+      ' \u00b7 ' + nodes.length + (nodes.length === 1 ? ' machine' : ' machines');
+
+    renderFilters(allServices);
+
+    const q = (searchEl.value || '').trim().toLowerCase();
+    const filteredPrimary = primary.filter(s => matchesQuery(s, q));
+    const filteredPools = pools
+      .map(p => ({ ...p, items: p.items.filter(s => matchesQuery(s, q)) }))
+      .filter(p => p.items.length > 0);
+    const filteredHidden = hidden.filter(s => matchesQuery(s, q));
+
+    if (filteredPrimary.length === 0) {
+      gridEl.style.display = 'none';
+      emptyEl.style.display = (filteredPools.length === 0 && filteredHidden.length === 0) ? 'block' : 'none';
+    } else {
+      emptyEl.style.display = 'none';
+      gridEl.style.display = 'grid';
+      gridEl.innerHTML = filteredPrimary.map(s => cardHTML(s, { secondary: false })).join('');
+      bindCardActions(gridEl);
+    }
+
+    const filteredSecCount = filteredPools.reduce((a, p) => a + p.items.length, 0) + filteredHidden.length;
+    if (filteredSecCount === 0) {
+      secondaryEl.style.display = 'none';
+      secondaryEl.innerHTML = '';
+      return;
+    }
+
+    const openDrawer = secondaryExpanded || q.length > 0;
+    const parts = [];
+    if (filteredPools.length > 0) parts.push(filteredPools.length + (filteredPools.length === 1 ? ' ephemeral pool' : ' ephemeral pools'));
+    if (filteredHidden.length > 0) parts.push(filteredHidden.length + ' moved');
+
+    let bodyHTML = '';
+    if (openDrawer) {
+      const poolBlocks = filteredPools.map(p => {
+        const isOpen = expandedPools.has(p.key) || q.length > 0;
+        return '<div class="pool-box">' +
+          '<button class="pool-header" data-pool="' + esc(p.key) + '">' +
+            '<div class="pool-left">' +
+              '<span class="pool-name">' + esc(p.baseSlug) + '</span>' +
+              '<span class="pool-count">' + p.items.length + ' instances</span>' +
+              '<span class="badge">' + esc(p.hostTag) + '</span>' +
+            '</div>' +
+            '<span style="font-size:12px;color:var(--muted)">' + (isOpen ? 'Hide &#9652;' : 'Expand &#9662;') + '</span>' +
+          '</button>' +
+          (isOpen ? '<div class="pool-items">' + p.items.map(s => cardHTML(s, { secondary: true })).join('') + '</div>' : '') +
+        '</div>';
+      }).join('');
+
+      const hiddenBlock = filteredHidden.length > 0
+        ? '<div class="grid">' + filteredHidden.map(s => cardHTML(s, { secondary: true })).join('') + '</div>'
+        : '';
+
+      bodyHTML = '<div class="secondary-body">' + poolBlocks + hiddenBlock + '</div>';
+    }
+
+    secondaryEl.style.display = 'block';
+    secondaryEl.innerHTML =
+      '<button class="secondary-toggle" id="secToggle">' +
+        '<span>Background &amp; Ephemeral (' + esc(parts.join(' \u00b7 ')) + ' &mdash; ' + filteredSecCount + ' total)</span>' +
+        '<span>' + (openDrawer ? 'Hide &#9652;' : 'Show &#9662;') + '</span>' +
+      '</button>' +
+      bodyHTML;
+
+    document.getElementById('secToggle').addEventListener('click', () => {
+      secondaryExpanded = !secondaryExpanded;
+      render();
+    });
+    secondaryEl.querySelectorAll('.pool-header').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.pool;
+        if (expandedPools.has(k)) expandedPools.delete(k);
+        else expandedPools.add(k);
+        render();
+      });
+    });
+    bindCardActions(secondaryEl);
   }
 
   searchEl.addEventListener('input', render);

@@ -386,12 +386,32 @@ func ResolveCluster(self NodeSnapshot, peers []NodeSnapshot) ClusterPlan {
 		})
 	}
 
+	// Detect multi-instance auto-numbered pools on the same machine (>=3 replicas
+	// sharing BaseSlug on the same HostTag, e.g. parallel RL/eval environments or
+	// worker swarms) so the Hub UI and CLI can segregate them cleanly by default.
+	autoNumCounts := make(map[string]int)
+	for _, ns := range allServices {
+		if isAutoNumberedReplica(ns.svc.BaseSlug, ns.svc.EffectiveSlug) {
+			gk := ns.svc.BaseSlug + "@" + ns.node.HostTag
+			autoNumCounts[gk]++
+		}
+	}
+
 	// Build unified Directory entries.
 	directory := make([]DirectoryEntry, 0, len(allServices))
 	for _, ns := range allServices {
 		hostFQDN := twoLabelLocal(ns.svc.HostAlias)
 		primaryFQDN := directFQDNFor(ns)
 		colliding := len(byBase[ns.svc.BaseSlug]) > 1
+		category := "app"
+		groupKey := ""
+		if isAutoNumberedReplica(ns.svc.BaseSlug, ns.svc.EffectiveSlug) {
+			gk := ns.svc.BaseSlug + "@" + ns.node.HostTag
+			if autoNumCounts[gk] >= 3 {
+				category = "pool"
+				groupKey = gk
+			}
+		}
 		directory = append(directory, DirectoryEntry{
 			BaseSlug:      ns.svc.BaseSlug,
 			EffectiveSlug: ns.svc.EffectiveSlug,
@@ -400,6 +420,8 @@ func ResolveCluster(self NodeSnapshot, peers []NodeSnapshot) ClusterPlan {
 			HostFQDN:      hostFQDN,
 			HostURL:       formatURL(hostFQDN, ns.node.ProxyPort),
 			Colliding:     colliding,
+			Category:      category,
+			GroupKey:      groupKey,
 			HostTag:       ns.node.HostTag,
 			Hostname:      ns.node.Hostname,
 			NodeIP:        ns.node.IP,
@@ -518,6 +540,21 @@ func nodeKey(n NodeSnapshot) string {
 		return n.IP
 	}
 	return n.HostTag + ":" + n.Hostname
+}
+
+// isAutoNumberedReplica reports whether effSlug is baseSlug followed solely by digits
+// (e.g. "hard250" -> "hard2501", "hard25012"), indicating anonymous replica instances.
+func isAutoNumberedReplica(baseSlug, effSlug string) bool {
+	if baseSlug == "" || len(effSlug) <= len(baseSlug) || !strings.HasPrefix(effSlug, baseSlug) {
+		return false
+	}
+	suffix := effSlug[len(baseSlug):]
+	for i := 0; i < len(suffix); i++ {
+		if suffix[i] < '0' || suffix[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func makeHostAlias(effSlug, hostTag string) string {

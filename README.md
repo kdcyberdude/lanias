@@ -98,7 +98,11 @@ tensorboard --logdir /runs/akshar --port 6007
 If two instances have no distinguishing `--logdir` or working directory, `lanias` falls back cleanly to `tb1-gpu.local` and `tb2-gpu.local`.
 
 ### 4. Unified Live LAN Hub (`http://hub.local`)
-Open **`http://hub.local`** from any browser on your LAN for a live-updating dark-mode directory of every web app running on every machine, complete with instant search (`/`), machine filter pills, target ports, and one-click URL copy.
+Open **`http://hub.local`** from any browser on your LAN for a live-updating dark-mode directory of every web app running on every machine, complete with:
+- One-click **`Open ↗`** and **`Copy`** buttons on every card
+- Instant search (`/`), machine filter pills, and target port info
+- **Automatic Ephemeral Pool Segregation:** Whenever 3+ anonymous replica web apps spin up on a machine (e.g., parallel RL/benchmark environments or worker swarms), `lanias` automatically collapses them into a single expandable **Background & Ephemeral** group so your primary apps stay uncluttered
+- **1-Click Pin (`★`) & Move to Background (`↓`)** controls on every card to customize your hub layout for any app
 
 ---
 
@@ -133,7 +137,8 @@ Noisy affixes (`my-`, `app-`, `-app`, `-web`, `-frontend`, `-ui`, `-dashboard`, 
 ## CLI Reference
 
 ```bash
-lanias ls                    # Table of all active .local URLs across your LAN
+lanias ls                    # Table of primary .local web apps (summarizes ephemeral pools)
+lanias ls --all              # Expand all ephemeral/replica pool instances too
 lanias ls --json             # Raw JSON cluster snapshot
 lanias status                # Alias for `lanias ls`
 sudo lanias daemon           # Run daemon in foreground (supports --proxy-port, --host-tag, --config)

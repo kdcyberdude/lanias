@@ -183,8 +183,8 @@ func TestReverseProxyMultiPageHeadersRedirectsAndCookies(t *testing.T) {
 	}
 	hubBody, _ := io.ReadAll(resp5.Body)
 	resp5.Body.Close()
-	if resp5.StatusCode != http.StatusOK || !strings.Contains(string(hubBody), "lanias") || !strings.Contains(string(hubBody), "app.local") {
-		t.Fatalf("hub UI missing expected content")
+	if resp5.StatusCode != http.StatusOK || !strings.Contains(string(hubBody), "lanias") || !strings.Contains(string(hubBody), "app.local") || !strings.Contains(string(hubBody), "btn-open") {
+		t.Fatalf("hub UI missing expected content or Open button")
 	}
 }
 

@@ -118,6 +118,7 @@ func runStatus(args []string) error {
 	cfgPath := fs.String("config", config.DefaultConfigPath, "Path to config.json")
 	peerPort := fs.Int("peer-port", 0, "Override daemon peer API port")
 	asJSON := fs.Bool("json", false, "Output raw JSON")
+	showAll := fs.Bool("all", false, "Include collapsed multi-instance ephemeral pools")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -176,32 +177,57 @@ func runStatus(args []string) error {
 		return nil
 	}
 
-	tw := tabwriter.NewWriter(os.Stdout, 0, 4, 3, ' ', 0)
-	fmt.Fprintln(tw, "URL\tHOST ALIAS\tMACHINE\tTARGET\tAPP")
+	var primary []peer.DirectoryEntry
+	poolCounts := make(map[string]int)
+	var poolOrder []string
 	for _, e := range plan.Directory {
-		app := e.HTMLTitle
-		if app == "" {
-			app = e.ProcessName
-		} else if e.ProcessName != "" {
-			app = fmt.Sprintf("%s (%s)", app, e.ProcessName)
+		if !*showAll && e.Category == "pool" {
+			label := fmt.Sprintf("%s (%s)", e.BaseSlug, e.HostTag)
+			if _, ok := poolCounts[label]; !ok {
+				poolOrder = append(poolOrder, label)
+			}
+			poolCounts[label]++
+			continue
 		}
-		if len(app) > 48 {
-			app = app[:45] + "..."
-		}
-		machine := e.HostTag
-		if e.IsLocal {
-			machine += "*"
-		}
-		alias := "-"
-		if e.HostFQDN != e.PrimaryFQDN {
-			alias = "http://" + e.HostFQDN
-		}
-		target := fmt.Sprintf("%s:%d", e.NodeIP, e.Port)
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", e.PrimaryURL, alias, machine, target, app)
+		primary = append(primary, e)
 	}
-	_ = tw.Flush()
 
-	if hasLocal(plan.Directory) {
+	if len(primary) > 0 {
+		tw := tabwriter.NewWriter(os.Stdout, 0, 4, 3, ' ', 0)
+		fmt.Fprintln(tw, "URL\tHOST ALIAS\tMACHINE\tTARGET\tAPP")
+		for _, e := range primary {
+			app := e.HTMLTitle
+			if app == "" {
+				app = e.ProcessName
+			} else if e.ProcessName != "" {
+				app = fmt.Sprintf("%s (%s)", app, e.ProcessName)
+			}
+			if len(app) > 48 {
+				app = app[:45] + "..."
+			}
+			machine := e.HostTag
+			if e.IsLocal {
+				machine += "*"
+			}
+			alias := "-"
+			if e.HostFQDN != e.PrimaryFQDN {
+				alias = "http://" + e.HostFQDN
+			}
+			target := fmt.Sprintf("%s:%d", e.NodeIP, e.Port)
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", e.PrimaryURL, alias, machine, target, app)
+		}
+		_ = tw.Flush()
+	}
+
+	if len(poolOrder) > 0 {
+		var parts []string
+		for _, label := range poolOrder {
+			parts = append(parts, fmt.Sprintf("%s: %d instances", label, poolCounts[label]))
+		}
+		fmt.Printf("\nBackground pools (hidden — run `lanias ls --all` to expand): %s\n", strings.Join(parts, ", "))
+	}
+
+	if hasLocal(primary) {
 		fmt.Println("\n* local machine")
 	}
 	return nil

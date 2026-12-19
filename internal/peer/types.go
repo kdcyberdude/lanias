@@ -71,6 +71,8 @@ type DirectoryEntry struct {
 	HostFQDN      string    `json:"host_fqdn"`
 	HostURL       string    `json:"host_url"`
 	Colliding     bool      `json:"colliding"`
+	Category      string    `json:"category,omitempty"`  // "app" (primary) or "pool" (auto-grouped ephemeral/replica swarm)
+	GroupKey      string    `json:"group_key,omitempty"` // e.g. "hard250@kd" for pool entries
 	HostTag       string    `json:"host_tag"`
 	Hostname      string    `json:"hostname"`
 	NodeIP        string    `json:"node_ip"`
